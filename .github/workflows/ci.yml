@@ -30,3 +30,8 @@ jobs:
           BOTBRIDGE_CI: "1"
       - name: Packaged runtime runs without the build Node
         run: node scripts/ci/check-packaged-runtime.mjs
+      - name: Real installer installs, runs, updates and is removed
+        if: runner.os != 'Linux'
+        run: node scripts/ci/check-installer.mjs
+        env:
+          BOTBRIDGE_CI: "1"

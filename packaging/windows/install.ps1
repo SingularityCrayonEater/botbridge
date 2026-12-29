@@ -15,9 +15,12 @@ if (Test-Path $existing) {
   Start-Sleep -Milliseconds 400
 }
 New-Item -ItemType Directory -Force -Path $prefix | Out-Null
-$nodePath = Join-Path $prefix "node.exe"
-if (Test-Path $nodePath) { Remove-Item -Force $nodePath }
-Copy-Item -Path (Join-Path $payload "*") -Destination $prefix -Recurse -Force
+# BotBridge-Setup.exe has already put the files in place, so there is nothing to copy.
+if ((Resolve-Path $payload).Path.TrimEnd("\") -ne (Resolve-Path $prefix).Path.TrimEnd("\")) {
+  $nodePath = Join-Path $prefix "node.exe"
+  if (Test-Path $nodePath) { Remove-Item -Force $nodePath }
+  Copy-Item -Path (Join-Path $payload "*") -Destination $prefix -Recurse -Force
+}
 
 $cmd = Join-Path $prefix "botbridge.cmd"
 # The files below find their own folder, so any Windows user name works, including spaces and accents.

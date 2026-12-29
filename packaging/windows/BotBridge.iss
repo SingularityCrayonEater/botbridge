@@ -8,6 +8,8 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 DefaultDirName={localappdata}\BotBridge
 DisableProgramGroupPage=yes
+; install.ps1 always uses this folder, so do not offer another.
+DisableDirPage=yes
 OutputDir={#OutDir}
 OutputBaseFilename=BotBridge-Setup
 Compression=lzma
@@ -31,3 +33,21 @@ Filename: "powershell.exe"; Parameters: "-ExecutionPolicy Bypass -File ""{app}\i
 Filename: "{app}\botbridge.cmd"; Parameters: "setup --undo"; Flags: runhidden; RunOnceId: "Undo"
 Filename: "{app}\botbridge.cmd"; Parameters: "uninstall-autostart"; Flags: runhidden; RunOnceId: "Autostart"
 Filename: "{app}\botbridge.cmd"; Parameters: "stop"; Flags: runhidden; RunOnceId: "Stop"
+
+[UninstallDelete]
+Type: files; Name: "{app}\botbridge.cmd"
+Type: files; Name: "{app}\open.vbs"
+Type: dirifempty; Name: "{app}"
+
+[Code]
+// Stop a running copy first, or Windows will not let its files be replaced.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  if FileExists(ExpandConstant('{app}\botbridge.cmd')) then begin
+    Exec(ExpandConstant('{cmd}'), '/C ""' + ExpandConstant('{app}\botbridge.cmd') + '" stop"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Sleep(1000);
+  end;
+  Result := '';
+end;
