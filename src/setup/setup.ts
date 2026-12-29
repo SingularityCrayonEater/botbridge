@@ -116,7 +116,8 @@ export function runSetup(env: NodeJS.ProcessEnv = process.env, onlyClientIds?: s
         fs.writeFileSync(backupPath, before, "utf8");
       }
 
-      const createdFolder = fs.mkdirSync(path.dirname(configPath), { recursive: true });
+      const createdFolder = firstMissingFolder(path.dirname(configPath));
+      fs.mkdirSync(path.dirname(configPath), { recursive: true });
       const next =
         client.format === "toml-codex"
           ? mergeTomlConfig(before, launch)
@@ -176,6 +177,13 @@ export function runSetup(env: NodeJS.ProcessEnv = process.env, onlyClientIds?: s
   saveConfig(config, env);
 
   return { changes, skippedApps: unsupportedClients(), notes };
+}
+
+/** Worked out here because mkdir on Windows reports it in a different path style, which would not match later. */
+function firstMissingFolder(folder: string): string | undefined {
+  let first: string | undefined;
+  for (let dir = folder; !fs.existsSync(dir) && dir !== path.dirname(dir); dir = path.dirname(dir)) first = dir;
+  return first;
 }
 
 /** Remove folders setup made, from the inside out, stopping at the first one with anything in it. */
