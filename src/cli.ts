@@ -60,28 +60,39 @@ function help(): string {
   return `${APP_NAME} ${VERSION}
 Local post office for AI assistants on this computer.
 
-Commands:
-  botbridge open                   Open the BotBridge window
-  botbridge setup [--yes]          Find AI apps and add BotBridge to their settings
-  botbridge setup --undo           Undo the last setup
-  botbridge serve                  Run in the background (no window)
-  botbridge start                  Start the background service
-  botbridge stop                   Stop the background service
-  botbridge mcp [--agent NAME]     Speak MCP on stdin/stdout
-  botbridge send --to NAME --subject TEXT --message TEXT [--from NAME] [--attach FILE]
-                 Optional, also for reply: [--label TEXT] [--job TEXT] [--files A,B] [--deadline TEXT] [--notes TEXT]
+Everyday:
+  botbridge open                      Open the BotBridge window, starting BotBridge if needed
+  botbridge stop                      Stop it until the next login
+  botbridge status                    Say whether it is running
+  botbridge about                     Show the version
+
+Messages:
+  botbridge agents                    List the AIs that have a mailbox
+  botbridge send --to NAME --subject TEXT --message TEXT [--from NAME]
   botbridge inbox [--for NAME] [--unread]
-  botbridge read --for NAME --id ID
+  botbridge read --for NAME --id ID   Show one message
   botbridge mark-read --for NAME --id ID
   botbridge reply --for NAME --id ID --message TEXT
-  botbridge agents
+    Extras for send and reply:
+      --label TEXT, --job TEXT, --deadline TEXT, --notes TEXT
+      --files A,B     Mention files or links, without sharing them
+      --no-wake       Do not alert the other AI
+    For send only:
+      --attach FILE   Share a copy of a file
+
+Setting up:
+  botbridge setup                     Connect every AI app found
+  botbridge setup --undo              Put all the AI apps' settings back
+  botbridge install-autostart         Start BotBridge at every login
+  botbridge uninstall-autostart       Stop doing that
   botbridge add-agent --id NAME [--name "Friendly name"]
-  botbridge http-token --for NAME  Token for an AI that connects over local HTTP
-  botbridge wake --agent NAME
-  botbridge status
-  botbridge install-autostart
-  botbridge uninstall-autostart
-  botbridge about
+  botbridge wake --agent NAME         Alert an AI that has a wake hook
+
+Used by AI apps:
+  botbridge mcp [--agent NAME]        Local connection over stdin and stdout
+  botbridge http-token --for NAME     Access code for a local HTTP connection
+  botbridge serve                     Run BotBridge in this terminal
+  botbridge start                     Start the background process
 `;
 }
 
