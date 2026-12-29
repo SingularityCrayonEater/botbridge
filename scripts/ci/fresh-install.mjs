@@ -20,8 +20,11 @@ function record(name, ok, detail) {
   console.log(`${mark}  ${name}${detail ? ` — ${detail}` : ""}`);
 }
 
+/** The Windows shell needs quotes around anything with a space. */
+const quoted = (args) => (process.platform === "win32" ? args.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg)) : args);
+
 function run(command, args, opts = {}) {
-  const result = spawnSync(command, args, {
+  const result = spawnSync(command, quoted(args), {
     cwd: root,
     encoding: "utf8",
     stdio: "pipe",
@@ -35,7 +38,7 @@ function run(command, args, opts = {}) {
 
 function runAsync(command, args, opts = {}) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, {
+    const child = spawn(command, quoted(args), {
       cwd: root,
       env: opts.env ?? process.env,
       shell: process.platform === "win32",

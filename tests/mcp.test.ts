@@ -7,16 +7,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ensureHome } from "../src/config.js";
 import { agentHttpToken } from "../src/secrets.js";
 import { sendMessage } from "../src/mailbox.js";
-import { cleanHome, homeWithTwo } from "./helpers.js";
+import { cleanHome, homeWithTwo, stopDaemon } from "./helpers.js";
 
 let home = "";
 let daemon: ChildProcess | undefined;
 
 afterEach(async () => {
-  if (daemon && !daemon.killed) {
-    daemon.kill("SIGTERM");
-    daemon = undefined;
-  }
+  await stopDaemon(daemon);
+  daemon = undefined;
   if (home) cleanHome(home);
   home = "";
 });

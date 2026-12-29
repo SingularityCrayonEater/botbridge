@@ -1,3 +1,4 @@
+import { vbsBody } from "../src/platform/win32.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,4 +17,10 @@ it("never touches the real Mac login when the home folder is a test one", async 
   expect((await darwin.autostartStatus(opts)).registered).toBe(false);
   expect(run).not.toHaveBeenCalled();
   fs.rmSync(userHome, { recursive: true, force: true });
+});
+
+it("starts at login for Windows user names with spaces and accents", () => {
+  expect(vbsBody("C:\\Users\\Zo\u00eb Lee\\botbridge.cmd", ["serve"])).toContain(
+    'sh.Run """C:\\Users\\Zo" & ChrW(235) & " Lee\\botbridge.cmd"" ""serve""", 0, False',
+  );
 });

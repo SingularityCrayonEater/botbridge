@@ -15,8 +15,10 @@ function hiddenLauncher(userHome: string): string {
   return path.join(userHome, "BotBridge", "bin", "botbridge-hidden.vbs");
 }
 
-function vbsBody(command: string, args: string[]): string {
-  const quoted = [command, ...args].map((part) => `""${part.replaceAll('"', '""')}""`).join(" ");
+export function vbsBody(command: string, args: string[]): string {
+  const quoted = [command, ...args].map((part) => `""${part.replaceAll('"', '""')}""`).join(" ")
+    // Windows reads this file in an old text format, so spell out accents and other letters by number.
+    .replace(/[^\x20-\x7e]/g, (letter) => `" & ChrW(${letter.charCodeAt(0)}) & "`);
   return `Set sh = CreateObject("Wscript.Shell")\r\nsh.Run "${quoted}", 0, False\r\n`;
 }
 

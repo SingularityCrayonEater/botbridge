@@ -42,15 +42,10 @@ export async function fetchOfficialNode(destFile, platform = process.platform, a
   const extractDir = path.join(cacheDir, target.folder);
   fs.rmSync(extractDir, { recursive: true, force: true });
   fs.mkdirSync(extractDir, { recursive: true });
-  if (target.os === "win") {
-    const unzip = spawnSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -Force -Path '${archivePath}' -DestinationPath '${cacheDir}'`], {
-      stdio: "inherit",
-    });
-    if (unzip.status !== 0) throw new Error("Could not extract the Windows Node.js archive.");
-  } else {
-    const untar = spawnSync("tar", ["-xzf", archivePath, "-C", cacheDir], { stdio: "inherit" });
-    if (untar.status !== 0) throw new Error("Could not extract the Node.js archive.");
-  }
+  // Windows has its own tar, which also opens zip files. Name it in full, because Git's tar cannot.
+  const tar = process.platform === "win32" ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+  const untar = spawnSync(tar, ["-xf", archivePath, "-C", cacheDir], { stdio: "inherit" });
+  if (untar.status !== 0) throw new Error("Could not extract the Node.js archive.");
 
   const binary = target.os === "win" ? path.join(extractDir, "node.exe") : path.join(extractDir, "bin", "node");
   if (!fs.existsSync(binary)) throw new Error(`Official Node.js binary missing at ${binary}`);

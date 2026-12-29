@@ -20,19 +20,21 @@ if (Test-Path $nodePath) { Remove-Item -Force $nodePath }
 Copy-Item -Path (Join-Path $payload "*") -Destination $prefix -Recurse -Force
 
 $cmd = Join-Path $prefix "botbridge.cmd"
-@"
+# The files below find their own folder, so any Windows user name works, including spaces and accents.
+@'
 @echo off
-set BOTBRIDGE_COMMAND=$cmd
-"$prefix\node.exe" "$prefix\app\botbridge.cjs" %*
-"@ | Set-Content -Encoding ASCII $cmd
+set "BOTBRIDGE_COMMAND=%~f0"
+"%~dp0node.exe" "%~dp0app\botbridge.cjs" %*
+'@ | Set-Content -Encoding ASCII $cmd
 
 $env:BOTBRIDGE_COMMAND = $cmd
 $env:Path = "$prefix;" + $env:Path
 
 # Lets the Start menu open the window without a black box flashing up.
-@"
-CreateObject("Wscript.Shell").Run """$cmd"" open", 0, False
-"@ | Set-Content -Encoding ASCII (Join-Path $prefix "open.vbs")
+@'
+folder = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
+CreateObject("Wscript.Shell").Run """" & folder & "\botbridge.cmd"" open", 0, False
+'@ | Set-Content -Encoding ASCII (Join-Path $prefix "open.vbs")
 
 if ($Yes) {
   & $cmd setup --yes

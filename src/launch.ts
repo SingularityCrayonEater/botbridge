@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { homePaths, userHome } from "./paths.js";
 
@@ -9,7 +10,8 @@ export interface LaunchCommand {
 /** How other apps should start BotBridge. Packaged installs set BOTBRIDGE_COMMAND. */
 export function launchCommand(extraArgs: string[], env: NodeJS.ProcessEnv = process.env): LaunchCommand {
   if (env.BOTBRIDGE_COMMAND) {
-    const parts = splitCommand(env.BOTBRIDGE_COMMAND);
+    // A plain path may contain spaces, as in C:\Users\Jo Smith.
+    const parts = fs.existsSync(env.BOTBRIDGE_COMMAND) ? [env.BOTBRIDGE_COMMAND] : splitCommand(env.BOTBRIDGE_COMMAND);
     return { command: parts[0] ?? env.BOTBRIDGE_COMMAND, args: [...parts.slice(1), ...extraArgs] };
   }
   const entry = process.argv[1] ? path.resolve(process.argv[1]) : process.execPath;

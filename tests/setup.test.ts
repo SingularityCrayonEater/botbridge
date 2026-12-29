@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { launchCommand } from "../src/launch.js";
 import { runSetup, undoSetup } from "../src/setup/setup.js";
 
 const previous = { ...process.env };
@@ -71,6 +72,14 @@ describe("setup merge and undo", () => {
     fs.writeFileSync(path.join(claude, "other.json"), "{}");
     undoSetup(process.env);
     expect(fs.readdirSync(claude)).toEqual(["other.json"]);
+  });
+
+  it("keeps a command path with spaces in one piece", () => {
+    fakeUser = fs.mkdtempSync(path.join(os.tmpdir(), "botbridge user "));
+    const command = path.join(fakeUser, "botbridge.cmd");
+    fs.writeFileSync(command, "");
+    expect(launchCommand(["mcp"], { BOTBRIDGE_COMMAND: command })).toEqual({ command, args: ["mcp"] });
+    expect(launchCommand(["mcp"], { BOTBRIDGE_COMMAND: "node cli.js" })).toEqual({ command: "node", args: ["cli.js", "mcp"] });
   });
 
   it("undo still removes BotBridge after setup is run twice", () => {

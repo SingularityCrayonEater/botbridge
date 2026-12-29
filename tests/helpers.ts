@@ -1,3 +1,4 @@
+import type { ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -20,4 +21,12 @@ export function homeWithTwo(): string {
 export function cleanHome(dir: string): void {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   delete process.env.BOTBRIDGE_HOME;
+}
+
+/** Wait for BotBridge to finish closing, so it is not still writing when its folder is removed. */
+export async function stopDaemon(daemon: ChildProcess | undefined): Promise<void> {
+  if (!daemon || daemon.exitCode !== null || daemon.signalCode !== null) return;
+  const gone = new Promise((resolve) => daemon.once("exit", resolve));
+  daemon.kill("SIGTERM");
+  await gone;
 }

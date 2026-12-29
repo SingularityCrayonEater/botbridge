@@ -4,17 +4,13 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { sendMessage } from "../src/mailbox.js";
 import { ensureHttpToken } from "../src/secrets.js";
-import { cleanHome, homeWithTwo } from "./helpers.js";
+import { cleanHome, homeWithTwo, stopDaemon } from "./helpers.js";
 
 let home = "";
 let daemon: ChildProcess | undefined;
 
 afterEach(async () => {
-  if (daemon && daemon.exitCode === null) {
-    const gone = new Promise((resolve) => daemon!.once("exit", resolve));
-    daemon.kill("SIGTERM");
-    await gone;
-  }
+  await stopDaemon(daemon);
   daemon = undefined;
   if (home) cleanHome(home);
   home = "";
