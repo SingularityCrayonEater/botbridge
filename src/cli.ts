@@ -1,9 +1,10 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { assertAgentId, ensureHome, resolveAgentId, saveConfig } from "./config.js";
 import { daemonRunning, runDaemon } from "./daemon.js";
-import { autostartOptions, launchCommand } from "./launch.js";
+import { autostartOptions } from "./launch.js";
 import { ensureAgent, listAgents, listInbox, markRead, readMessage, replyToMessage, sendMessage } from "./mailbox.js";
 import { createBotBridgeServer } from "./mcp.js";
 import { openWindow, windowAddress } from "./open.js";
@@ -296,8 +297,8 @@ async function startBackground(): Promise<void> {
     if (daemonRunning()) return;
     if (wait > 1) await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  const launch = launchCommand(["serve"]);
-  const child = spawn(launch.command, launch.args, {
+  // Start this same program directly: Node refuses to run the Windows botbridge.cmd this way.
+  const child = spawn(process.execPath, [path.resolve(process.argv[1]!), "serve"], {
     detached: true,
     stdio: "ignore",
     windowsHide: true,
