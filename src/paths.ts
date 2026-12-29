@@ -28,6 +28,7 @@ export function homePaths(env: NodeJS.ProcessEnv = process.env) {
     stateDir: path.join(home, "state"),
     attachmentsDir: path.join(home, "attachments"),
     backupsDir: path.join(home, "backups"),
+    pictureNotes: path.join(home, "state", "pictures.txt"),
     teamFile: path.join(home, "team.json"),
     runtime: path.join(home, "runtime.json"),
     pidFile: path.join(home, "botbridge.pid"),

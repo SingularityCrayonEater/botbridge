@@ -141,8 +141,13 @@ function appsTab() {
 function settingsTab() {
   return el("section", { className: "wide" },
     el("h2", {}, "Settings"), problem(),
-    el("label", { className: "check" }, el("input", { type: "checkbox", checked: state.askBeforeFiles, onchange: (event) => act("/api/settings", { askBeforeFiles: event.target.checked }) }), "Ask me before any file is shared"),
+    el("label", { className: "check" }, el("input", { type: "checkbox", role: "switch", checked: state.askBeforeFiles, onchange: (event) => act("/api/settings", { askBeforeFiles: event.target.checked }) }), "Ask me before any file is shared"),
     el("p", { className: "quiet" }, "An AI app that is allowed to run commands or open files on this computer can do so without BotBridge. These settings only control what passes through BotBridge."),
+    state.screenshots === undefined ? "" : [
+      el("label", { className: "check" }, el("input", { type: "checkbox", role: "switch", checked: state.screenshots, onchange: (event) => act("/api/settings", { screenshots: event.target.checked }) }), "Let my AI apps take screenshots"),
+      el("p", { className: "quiet" }, "When this is on, a connected AI can take a picture of one open window whenever it needs to see it, without asking you each time. The picture goes to that AI’s online service, so close anything private first. Password apps are never pictured, and BotBridge doesn’t keep the pictures."),
+      state.lastPicture ? el("p", { className: "quiet" }, `Last picture: ${nameOf(state.lastPicture.by)} looked at ${state.lastPicture.app}, ${new Date(state.lastPicture.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.`) : "",
+    ],
     el("hr"),
     el("h3", {}, "Disconnect BotBridge"),
     el("p", { className: "quiet" }, "This takes BotBridge out of your AI apps’ settings and stops it running in the background. Your messages are kept."),

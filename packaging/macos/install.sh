@@ -18,8 +18,8 @@ mkdir -p "$PREFIX" "$BINDIR"
 rm -rf "$PREFIX/node" "$PREFIX/BotBridge.app" "$PREFIX"/libnode*.dylib
 cp -R "$PAYLOAD/." "$PREFIX/"
 chmod +x "$PREFIX/node" || true
-if [[ -f "$PREFIX/helpers/macos/edge-window" ]]; then
-  chmod +x "$PREFIX/helpers/macos/edge-window" || true
+if [[ -f "$PREFIX/helpers/macos/front-window" ]]; then
+  chmod +x "$PREFIX/helpers/macos/front-window" || true
 fi
 
 cat > "$BINDIR/botbridge" <<EOF

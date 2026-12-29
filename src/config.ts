@@ -24,7 +24,8 @@ export interface BotBridgeConfig {
   paused: boolean;
   /** Files wait for the person to allow them. */
   askBeforeFiles: boolean;
-  plugins: { edgeSnapshot: { enabled: boolean } };
+  /** Connected AIs may take a picture of one open window (Mac only). */
+  screenshots: boolean;
   agents: Record<string, AgentConfig>;
 }
 
@@ -37,7 +38,7 @@ export function defaultConfig(): BotBridgeConfig {
     sounds: false,
     paused: false,
     askBeforeFiles: true,
-    plugins: { edgeSnapshot: { enabled: false } },
+    screenshots: false,
     agents: {},
   };
 }
@@ -65,9 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotBridgeConfi
     sounds: false,
     paused: Boolean(parsed.paused),
     askBeforeFiles: parsed.askBeforeFiles !== false,
-    plugins: {
-      edgeSnapshot: { enabled: Boolean(parsed.plugins?.edgeSnapshot?.enabled) },
-    },
+    screenshots: parsed.screenshots === true,
     agents: parsed.agents ?? {},
   };
 }

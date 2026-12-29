@@ -9,11 +9,7 @@
   "sounds": false,
   "paused": false,
   "askBeforeFiles": true,
-  "plugins": {
-    "edgeSnapshot": {
-      "enabled": false
-    }
-  },
+  "screenshots": false,
   "agents": {
     "marvin": {
       "friendlyName": "Marvin",

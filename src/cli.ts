@@ -263,16 +263,6 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (command === "plugin") {
-    const config = ensureHome(process.env);
-    if (args._[1] === "edge-snapshot" && args._[2] === "on") config.plugins.edgeSnapshot.enabled = true;
-    else if (args._[1] === "edge-snapshot" && args._[2] === "off") config.plugins.edgeSnapshot.enabled = false;
-    else throw new Error("Use: botbridge plugin edge-snapshot on|off");
-    saveConfig(config);
-    print({ edgeSnapshot: config.plugins.edgeSnapshot.enabled });
-    return;
-  }
-
   throw new Error(`Unknown command: ${command}\n\n${help()}`);
 }
 

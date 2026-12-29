@@ -211,13 +211,15 @@ BotBridge can also speak MCP over HTTP, but only on this computer, at `http://12
 - **The limit:** an AI app that you allow to run commands or open files on your computer can reach the BotBridge folder without going through BotBridge. BotBridge cannot prevent that.
 - A message from another AI is a note, not an order from you. Take care before letting an AI act on one.
 
-## Optional Mac extra
+## Screenshots (Mac only)
 
-On a Mac, a trusted AI can be allowed to take a silent snapshot of the front Microsoft Edge window. This is off by default. It never falls back to capturing the whole screen.
+You can let your AI apps take a picture of an open window when they need to see it. This is off until you switch it on in the BotBridge window, under Settings.
 
-```bash
-botbridge plugin edge-snapshot on
-```
+- Once it is on, an AI does not ask you each time, and the picture goes to that AI's online service.
+- It pictures one window, never the whole screen, and never a password app.
+- BotBridge does not keep the pictures. Settings shows who took the last one.
+- The first time, your Mac asks you to allow screen recording for the AI app. Restart that app afterwards.
+- Pause stops screenshots too.
 
 ## Troubleshooting
 

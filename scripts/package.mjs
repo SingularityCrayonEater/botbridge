@@ -90,12 +90,9 @@ if (platform === "linux") {
   fs.mkdirSync(out, { recursive: true });
   await stagePayload(stage);
   buildMacApp(stage);
-  const helperSrc = path.join(root, "helpers", "macos", "edge-window.swift");
-  const helperOut = path.join(stage, "helpers", "macos", "edge-window");
-  const compiled = spawnSync("swiftc", ["-O", helperSrc, "-o", helperOut], { stdio: "inherit" });
-  if (compiled.status !== 0) {
-    console.warn("Swift helper was not compiled. The optional Edge snapshot can compile it later.");
-  }
+  const helperSrc = path.join(root, "helpers", "macos", "front-window.swift");
+  const helperOut = path.join(stage, "helpers", "macos", "front-window");
+  run("swiftc", ["-O", "-target", `${process.arch === "arm64" ? "arm64" : "x86_64"}-apple-macos13.0`, helperSrc, "-o", helperOut]);
   copyFile(path.join(root, "packaging", "macos", "install.sh"), path.join(out, "install.sh"));
   fs.chmodSync(path.join(out, "install.sh"), 0o755);
   run("bash", [path.join(root, "packaging", "macos", "build-pkg.sh"), stage, out, version]);

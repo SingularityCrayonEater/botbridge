@@ -1,3 +1,4 @@
+import { pictureNotes, screenshotsAvailable } from "./screenshot.js";
 import { teamJobs } from "./team.js";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -70,6 +71,8 @@ async function windowState(env: NodeJS.ProcessEnv) {
     setUp: setUpIds.size > 0,
     paused: config.paused,
     askBeforeFiles: config.askBeforeFiles,
+    screenshots: screenshotsAvailable() ? config.screenshots : undefined,
+    lastPicture: pictureNotes(env).at(-1),
     whereToFind: WHERE[getPlatform(env).id],
     apps: [...found, ...others],
     jobs: teamJobs(env).filter((job) => !job.doneAt).map(({ job, owner }) => ({ job, owner })),
@@ -173,7 +176,10 @@ export function createWindowHandler(env: NodeJS.ProcessEnv, onRemove: () => void
       } else if (url === "/api/files") await decideFiles(String(body.to), String(body.id), body.allow === true, env);
       else if (url === "/api/pause") await setPaused(body.paused === true, env);
       else if (url === "/api/agent") await changeAgent(body, env);
-      else if (url === "/api/settings") await changeConfig(env, (config) => { config.askBeforeFiles = body.askBeforeFiles !== false; });
+      else if (url === "/api/settings") await changeConfig(env, (config) => {
+        if (typeof body.askBeforeFiles === "boolean") config.askBeforeFiles = body.askBeforeFiles;
+        if (typeof body.screenshots === "boolean") config.screenshots = body.screenshots;
+      });
       else if (url === "/api/connect") {
         const report = runSetup(env, Array.isArray(body.clientIds) ? body.clientIds.map(String) : []);
         const failed = report.changes.filter((change) => change.status === "error");

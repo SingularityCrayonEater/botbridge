@@ -57,6 +57,15 @@ describe("the person's window", () => {
     const allowed = await ask("/api/files", session, { to: "marvin", id: sent.id, allow: true });
     expect(allowed.data.messages.find((msg: any) => msg.id === sent.id).attachments[0].status).toBe("shared");
 
+    // Screenshots start off, and changing one setting leaves the other alone.
+    const config = () => JSON.parse(fs.readFileSync(path.join(home, "config.json"), "utf8"));
+    expect(config().screenshots).not.toBe(true);
+    await ask("/api/settings", session, { askBeforeFiles: false });
+    await ask("/api/settings", session, { screenshots: true });
+    expect(config()).toMatchObject({ screenshots: true, askBeforeFiles: false });
+    await ask("/api/settings", session, { screenshots: false, askBeforeFiles: true });
+    expect(config()).toMatchObject({ screenshots: false, askBeforeFiles: true });
+
     expect((await ask("/api/agent", session, { id: "marvin", name: "Data" })).status).toBe(400);
     expect((await ask("/api/agent", session, { id: "__proto__", name: "X" })).status).toBe(400);
     expect((await ask("/api/agent", session, { id: "marvin", name: "Zaphod" })).data.apps.some((app: any) => app.name === "Zaphod")).toBe(true);
