@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  fresh-install:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: choco install innosetup -y
+      - name: Unit tests
+        run: npm ci && npm test
+      - name: Fresh install following the README
+        run: node scripts/ci/fresh-install.mjs
+        env:
+          BOTBRIDGE_CI: "1"
+      - name: Packaged runtime runs without the build Node
+        run: node scripts/ci/check-packaged-runtime.mjs

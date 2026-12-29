@@ -1,0 +1,41 @@
+{
+  "http": {
+    "host": "127.0.0.1",
+    "port": 7433
+  },
+  "tray": {
+    "enabled": true
+  },
+  "sounds": false,
+  "paused": false,
+  "askBeforeFiles": true,
+  "plugins": {
+    "edgeSnapshot": {
+      "enabled": false
+    }
+  },
+  "agents": {
+    "marvin": {
+      "friendlyName": "Marvin",
+      "app": "Claude Desktop",
+      "wake": null
+    },
+    "data": {
+      "friendlyName": "Data",
+      "app": "Grok Bot",
+      "wake": {
+        "type": "webhook",
+        "url": "https://example.invalid/your-wake-hook",
+        "tokenFile": "secrets/data.token"
+      }
+    },
+    "cursor": {
+      "friendlyName": "Cursor",
+      "app": "Cursor",
+      "wake": {
+        "type": "command",
+        "command": ["echo", "BotBridge wake is configured locally"]
+      }
+    }
+  }
+}

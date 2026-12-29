@@ -1,0 +1,42 @@
+name: Release
+
+# Push a tag such as v0.2.0-beta.1 to build the installers and attach them to a draft release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --prerelease --title "BotBridge $GITHUB_REF_NAME" --notes "Early test version."
+        env:
+          GH_TOKEN: ${{ github.token }}
+  build:
+    needs: draft
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, from: dist/macos/BotBridge.pkg, to: BotBridge-Mac-AppleSilicon.pkg }
+          - { os: windows-latest, from: dist/windows/BotBridge-Setup.exe, to: BotBridge-Windows-Setup.exe }
+          - { os: ubuntu-latest, from: dist/linux/botbridge-linux-x64.tar.gz, to: BotBridge-Linux-x64.tar.gz }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - if: runner.os == 'Windows'
+        run: choco install innosetup -y
+      - run: npm ci && npm test && npm run package && node scripts/ci/check-packaged-runtime.mjs
+      - run: mv "${{ matrix.from }}" "${{ matrix.to }}"
+      - run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.to }}" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dist-types/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets and machine config — never commit these
+*.key
+.env
+.env.*
+secrets/
+config.json
+**/BotBridge/secrets/
+**/BotBridge/config.json
+
+# Editor
+.idea/
+.vscode/
+*.swp

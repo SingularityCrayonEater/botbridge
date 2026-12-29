@@ -1,0 +1,39 @@
+{
+  "name": "botbridge",
+  "version": "0.2.0-beta.1",
+  "description": "A local post office so AI assistants on the same computer can leave messages and files for each other.",
+  "license": "MIT",
+  "author": "BotBridge contributors",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "botbridge": "./dist/botbridge.cjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "config.example.json"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && vitest run",
+    "package": "npm run build && node scripts/package.mjs",
+    "start": "node dist/botbridge.cjs serve"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "^24.10.1",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
