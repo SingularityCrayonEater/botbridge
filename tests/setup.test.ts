@@ -53,6 +53,26 @@ describe("setup merge and undo", () => {
     expect(restored.mcpServers.botbridge).toBeUndefined();
   });
 
+  it("undo removes the empty folders setup made, and only those", () => {
+    fakeUser = fs.mkdtempSync(path.join(os.tmpdir(), "botbridge-user-"));
+    bbHome = fs.mkdtempSync(path.join(os.tmpdir(), "botbridge-home-"));
+    Object.assign(process.env, { HOME: fakeUser, USERPROFILE: fakeUser, BOTBRIDGE_HOME: bbHome, BOTBRIDGE_PLATFORM: "darwin", BOTBRIDGE_COMMAND: "/opt/botbridge/botbridge" });
+    fs.mkdirSync(path.join(fakeUser, "Applications", "Claude.app"), { recursive: true });
+    const library = path.join(fakeUser, "Library");
+    const claude = path.join(library, "Application Support", "Claude");
+
+    runSetup(process.env, ["claude-desktop"]);
+    runSetup(process.env, ["claude-desktop"]);
+    expect(fs.existsSync(path.join(claude, "claude_desktop_config.json"))).toBe(true);
+    undoSetup(process.env);
+    expect(fs.existsSync(library)).toBe(false);
+
+    runSetup(process.env, ["claude-desktop"]);
+    fs.writeFileSync(path.join(claude, "other.json"), "{}");
+    undoSetup(process.env);
+    expect(fs.readdirSync(claude)).toEqual(["other.json"]);
+  });
+
   it("undo still removes BotBridge after setup is run twice", () => {
     fakeUser = fs.mkdtempSync(path.join(os.tmpdir(), "botbridge-user-"));
     bbHome = fs.mkdtempSync(path.join(os.tmpdir(), "botbridge-home-"));

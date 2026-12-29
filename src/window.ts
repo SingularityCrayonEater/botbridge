@@ -21,9 +21,9 @@ const FILES: Record<string, [string, string]> = {
 };
 
 const WHERE = {
-  darwin: "To see your messages, pause it or disconnect it, click the BotBridge icon at the top right of your screen.",
-  win32: "To see your messages, pause it or disconnect it, open BotBridge from the Start menu.",
-  linux: "To see your messages, pause it or disconnect it, run: botbridge open",
+  darwin: "To open this window again, click the BotBridge icon at the top right of your screen.",
+  win32: "To open this window again, choose BotBridge in the Start menu.",
+  linux: "To open this window again, run: botbridge open",
 };
 
 /** An AI app counts as ready once it has started BotBridge since it was last set up. */
@@ -51,8 +51,10 @@ async function windowState(env: NodeJS.ProcessEnv) {
     };
   });
   const listed = new Set(found.map((app) => app.agentId));
+  // An app found on this computer but disconnected is already in the list, with a Connect button.
+  const offered = new Set(detectClients(env).map((client) => agentIdFor(client, config)));
   const others = Object.entries(config.agents)
-    .filter(([id]) => !listed.has(id))
+    .filter(([id, agent]) => !listed.has(id) && !(agent.connected === false && offered.has(id)))
     .map(([id, agent]) => ({
       clientId: undefined,
       product: agent.app ?? agent.friendlyName,

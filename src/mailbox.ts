@@ -108,7 +108,7 @@ function bodyWithAttachments(body: string, attachments: AttachmentRecord[]): str
   if (attachments.length === 0) return body;
   const waiting = attachments.some((item) => item.status === "waiting");
   const lines = attachments.map((item) => `- ${item.storedPath ?? item.name}`).join("\n");
-  return `${body}\n\n${waiting ? "Files waiting for the person to allow them" : "Attachments"}:\n${lines}`.trim();
+  return `${body}\n\n${waiting ? "Files offered (you only get these if the person allows them)" : "Attachments"}:\n${lines}`.trim();
 }
 
 function displayName(id: string, config: BotBridgeConfig): string {

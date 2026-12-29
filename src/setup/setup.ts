@@ -17,6 +17,8 @@ export interface SetupChange {
   configPath: string;
   backupPath?: string;
   created: boolean;
+  /** The first folder setup had to make for this file, so undo can remove it if it is empty. */
+  createdFolder?: string;
   status: "added" | "updated" | "skipped" | "error";
   detail: string;
 }
@@ -114,7 +116,7 @@ export function runSetup(env: NodeJS.ProcessEnv = process.env, onlyClientIds?: s
         fs.writeFileSync(backupPath, before, "utf8");
       }
 
-      fs.mkdirSync(path.dirname(configPath), { recursive: true });
+      const createdFolder = fs.mkdirSync(path.dirname(configPath), { recursive: true });
       const next =
         client.format === "toml-codex"
           ? mergeTomlConfig(before, launch)
@@ -128,6 +130,7 @@ export function runSetup(env: NodeJS.ProcessEnv = process.env, onlyClientIds?: s
         configPath,
         backupPath,
         created: createdByUs,
+        createdFolder,
         status: existed ? "updated" : "added",
         detail: `Added BotBridge for ${client.friendlyName}. Existing settings were kept.`,
       });
@@ -153,7 +156,7 @@ export function runSetup(env: NodeJS.ProcessEnv = process.env, onlyClientIds?: s
   for (const change of changes) {
     const old = merged.get(change.clientId);
     if (change.status === "error" && old) continue;
-    merged.set(change.clientId, old ? { ...change, backupPath: old.backupPath, created: old.created } : change);
+    merged.set(change.clientId, old ? { ...change, backupPath: old.backupPath, created: old.created, createdFolder: old.createdFolder ?? change.createdFolder } : change);
   }
   const manifest: Manifest = { createdAt: new Date().toISOString(), changes: [...merged.values()] };
   fs.writeFileSync(paths.setupManifest, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
@@ -173,6 +176,18 @@ export function runSetup(env: NodeJS.ProcessEnv = process.env, onlyClientIds?: s
   saveConfig(config, env);
 
   return { changes, skippedApps: unsupportedClients(), notes };
+}
+
+/** Remove folders setup made, from the inside out, stopping at the first one with anything in it. */
+function removeEmptyFolders(from: string, first: string | undefined): void {
+  if (!first) return;
+  for (let dir = from; dir === first || dir.startsWith(first + path.sep); dir = path.dirname(dir)) {
+    try {
+      fs.rmdirSync(dir);
+    } catch {
+      return;
+    }
+  }
 }
 
 export function undoSetup(env: NodeJS.ProcessEnv = process.env): SetupReport {
@@ -216,6 +231,7 @@ export function undoSetup(env: NodeJS.ProcessEnv = process.env): SetupReport {
       const stripped = stripBotBridge(current);
       if (change.created && isEmptyConfig(stripped)) {
         fs.rmSync(change.configPath, { force: true });
+        removeEmptyFolders(path.dirname(change.configPath), change.createdFolder);
         changes.push({ ...change, status: "updated", detail: "Removed the settings file that setup had created." });
       } else {
         fs.writeFileSync(change.configPath, stripped.endsWith("\n") ? stripped : `${stripped}\n`, "utf8");
@@ -229,6 +245,14 @@ export function undoSetup(env: NodeJS.ProcessEnv = process.env): SetupReport {
       });
     }
   }
+
+  // These apps can no longer reach BotBridge, so do not list them as connected. Their messages stay.
+  const config = ensureHome(env);
+  for (const change of changes) {
+    const agent = config.agents[change.agentId];
+    if (agent && change.status !== "error") agent.connected = false;
+  }
+  saveConfig(config, env);
 
   fs.rmSync(paths.setupManifest, { force: true });
   fs.rmSync(createdRecordPath(env), { force: true });

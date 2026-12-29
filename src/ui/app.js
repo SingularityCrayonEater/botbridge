@@ -108,7 +108,7 @@ function messagesTab() {
   } else {
     reader = [
       el("div", { className: "stack" }, el("h2", {}, open.subject || "No subject"), el("p", { className: "quiet" }, `${nameOf(open.from)} to ${nameOf(open.to)}, ${open.stamp}`)),
-      el("p", { className: "body" }, open.attachments.length ? open.body.split(/(?:^|\n\n)Files waiting for the person to allow them:\n/)[0] : open.body),
+      el("p", { className: "body" }, open.attachments.length ? open.body.split(/(?:^|\n\n)(?:Files waiting for the person to allow them|Files offered \(you only get these if the person allows them\)):\n/)[0] : open.body),
       waiting.length > 0 && el("div", { className: "warn stack" },
         el("strong", {}, `${nameOf(open.from)} wants to share ${waiting.length === 1 ? "a file" : `${waiting.length} files`} with ${nameOf(open.to)}`),
         waiting.map((file) => el("span", { className: "path" }, file.source || file.name)),

@@ -25,14 +25,15 @@ describe("the person's window", () => {
     home = homeWithTwo();
     const user = path.join(home, "user");
     fs.mkdirSync(path.join(user, ".cursor"), { recursive: true });
+    let daemonEnv: NodeJS.ProcessEnv = {};
     // Linux paths keep this test away from the real login settings of the computer it runs on.
     daemon = spawn(process.execPath, [path.resolve("dist/botbridge.cjs"), "serve"], {
-      env: { ...process.env, HOME: user, USERPROFILE: user, XDG_CONFIG_HOME: path.join(user, ".config"), BOTBRIDGE_HOME: home, BOTBRIDGE_PLATFORM: "linux", CI: "1" },
+      env: (daemonEnv = { ...process.env, HOME: user, USERPROFILE: user, XDG_CONFIG_HOME: path.join(user, ".config"), BOTBRIDGE_HOME: home, BOTBRIDGE_PLATFORM: "linux", CI: "1" }),
       stdio: "ignore",
     });
     const runtime = path.join(home, "runtime.json");
     for (let i = 0; i < 100 && !fs.existsSync(runtime); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));
-    const base = `http://127.0.0.1:${(JSON.parse(fs.readFileSync(runtime, "utf8")) as { port: number }).port}`;
+    let base = `http://127.0.0.1:${(JSON.parse(fs.readFileSync(runtime, "utf8")) as { port: number }).port}`;
     const ask = async (url: string, token: string, body?: unknown) => {
       const response = await fetch(base + url, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
       return { status: response.status, data: (await response.json()) as any };
@@ -78,5 +79,17 @@ describe("the person's window", () => {
     expect((await ask("/api/remove", session, {})).status).toBe(200);
     await exited;
     expect(fs.existsSync(path.join(user, ".cursor", "mcp.json"))).toBe(false);
+    expect(config().agents.cursor.connected).toBe(false);
+
+    // Opened again: Cursor is offered once, as not connected, and connecting brings it back.
+    fs.rmSync(runtime, { force: true });
+    daemon = spawn(process.execPath, [path.resolve("dist/botbridge.cjs"), "serve"], { env: daemonEnv, stdio: "ignore" });
+    for (let i = 0; i < 100 && !fs.existsSync(runtime); i += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+    base = `http://127.0.0.1:${JSON.parse(fs.readFileSync(runtime, "utf8")).port}`;
+    const again = (await ask("/api/session", "", { code: (await ask("/api/ticket", read("window.token"), {})).data.code })).data.session;
+    const cursors = async () => (await ask("/api/state", again)).data.apps.filter((app: any) => /cursor/i.test(app.product));
+    expect(await cursors()).toMatchObject([{ setUp: false, connected: false }]);
+    await ask("/api/connect", again, { clientIds: ["cursor"] });
+    expect(await cursors()).toMatchObject([{ setUp: true, connected: true }]);
   }, 20000);
 });
