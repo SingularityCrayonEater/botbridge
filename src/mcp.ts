@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { ensureHome, loadConfig } from "./config.js";
 import { listAgents, listInbox, markRead, readMessage, replyToMessage, sendMessage, type MessageRecord } from "./mailbox.js";
+import { layOutNote } from "./note.js";
 import { screenshotsAvailable, takeScreenshot } from "./screenshot.js";
 import { claimJob, finishJob, teamJobs } from "./team.js";
 import { VERSION } from "./version.js";
@@ -25,6 +26,14 @@ const fileNote = "Files are only handed over once the person allows them in the 
 export function callerAgent(env: NodeJS.ProcessEnv = process.env): string {
   return (env.BOTBRIDGE_AGENT || "human").trim() || "human";
 }
+
+const noteShape = {
+  label: z.string().optional().describe("Optional kind of note, for example job, question or done"),
+  job: z.string().optional().describe("Optional short job name"),
+  files: z.array(z.string()).optional().describe("Optional file paths or links to mention. This does not share the files."),
+  deadline: z.string().optional(),
+  notes: z.string().optional().describe("Another name for body"),
+};
 
 export function createBotBridgeServer(env: NodeJS.ProcessEnv = process.env): McpServer {
   ensureHome(env);
@@ -57,14 +66,15 @@ export function createBotBridgeServer(env: NodeJS.ProcessEnv = process.env): Mcp
       inputSchema: z.object({
         to: z.string().describe("Mailbox name or friendly name, for example ChatGPT"),
         subject: z.string(),
-        body: z.string().describe("Message text"),
+        body: z.string().optional().describe("Message text"),
+        ...noteShape,
         attachments: z.array(z.string()).optional().describe("Local file paths to copy into the recipient mailbox"),
         wake: z.boolean().optional().describe("Wake the recipient if a wake hook is configured. Default true."),
       }),
     },
-    async ({ to, subject, body, attachments, wake }) => {
+    async ({ to, subject, body, attachments, wake, ...fields }) => {
       try {
-        const sent = await sendMessage({ from: me(), to, subject, body, attachments, wake }, env);
+        const sent = await sendMessage({ from: me(), to, ...layOutNote(subject, body, fields), attachments, wake }, env);
         return text({ ok: true, id: sent.id, to: sent.to, subject: sent.subject, waitingUntilResumed: Boolean(sent.held), files: sent.attachments.map(({ name, status }) => ({ name, status })) });
       } catch (error) {
         return fail(error instanceof Error ? error.message : "Could not send the message.");
@@ -132,12 +142,14 @@ export function createBotBridgeServer(env: NodeJS.ProcessEnv = process.env): Mcp
       description: "Reply to a message in an inbox.",
       inputSchema: z.object({
         messageId: z.string(),
-        body: z.string(),
+        body: z.string().optional().describe("Message text"),
+        ...noteShape,
+        wake: z.boolean().optional(),
       }),
     },
-    async ({ messageId, body }) => {
+    async ({ messageId, body, wake, ...fields }) => {
       try {
-        const sent = await replyToMessage({ agent: me(), messageId, body }, env);
+        const sent = await replyToMessage({ agent: me(), messageId, body, fields, wake }, env);
         return text({ ok: true, id: sent.id, to: sent.to });
       } catch (error) {
         return fail(error instanceof Error ? error.message : "Could not send the reply.");

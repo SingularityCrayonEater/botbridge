@@ -7,6 +7,7 @@ import { autostartOptions, launchCommand } from "./launch.js";
 import { ensureAgent, listAgents, listInbox, markRead, readMessage, replyToMessage, sendMessage } from "./mailbox.js";
 import { createBotBridgeServer } from "./mcp.js";
 import { openWindow, windowAddress } from "./open.js";
+import { layOutNote, type NoteFields } from "./note.js";
 import { homePaths } from "./paths.js";
 import { getPlatform } from "./platform/index.js";
 import { agentHttpToken, ensureHttpToken } from "./secrets.js";
@@ -68,6 +69,7 @@ Commands:
   botbridge stop                   Stop the background service
   botbridge mcp [--agent NAME]     Speak MCP on stdin/stdout
   botbridge send --to NAME --subject TEXT --message TEXT [--from NAME] [--attach FILE]
+                 Optional, also for reply: [--label TEXT] [--job TEXT] [--files A,B] [--deadline TEXT] [--notes TEXT]
   botbridge inbox [--for NAME] [--unread]
   botbridge read --for NAME --id ID
   botbridge mark-read --for NAME --id ID
@@ -82,6 +84,14 @@ Commands:
   botbridge about
 `;
 }
+
+const noteFields = (args: ReturnType<typeof parseArgs>): NoteFields => ({
+  label: flag(args, "label"),
+  job: flag(args, "job"),
+  files: flag(args, "files"),
+  deadline: flag(args, "deadline"),
+  notes: flag(args, "notes"),
+});
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
@@ -202,16 +212,12 @@ async function main(): Promise<void> {
   if (command === "send") {
     const to = flag(args, "to");
     const subject = flag(args, "subject");
-    const message = flag(args, "message") ?? flag(args, "body");
-    if (!to || !subject || message === undefined) {
-      throw new Error("send needs --to, --subject, and --message");
-    }
+    if (!to || !subject) throw new Error("send needs --to, --subject, and --message");
     const attach = flag(args, "attach");
     const sent = await sendMessage({
       from: flag(args, "from") ?? process.env.BOTBRIDGE_AGENT ?? "human",
       to,
-      subject,
-      body: message,
+      ...layOutNote(subject, flag(args, "message") ?? flag(args, "body"), noteFields(args)),
       attachments: attach ? [attach] : [],
       wake: args.flags["no-wake"] ? false : true,
     });
@@ -244,9 +250,8 @@ async function main(): Promise<void> {
   if (command === "reply") {
     const who = whose(args);
     const id = flag(args, "id");
-    const message = flag(args, "message");
-    if (!id || message === undefined) throw new Error("reply needs --id and --message");
-    print(await replyToMessage({ agent: who, messageId: id, body: message }));
+    if (!id) throw new Error("reply needs --id and --message");
+    print(await replyToMessage({ agent: who, messageId: id, body: flag(args, "message") ?? flag(args, "body"), fields: noteFields(args), wake: !args.flags["no-wake"] }));
     return;
   }
 

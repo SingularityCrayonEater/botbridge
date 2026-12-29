@@ -5,6 +5,7 @@ import { ensureHome, loadConfig, resolveAgentId, saveConfig, type BotBridgeConfi
 import { withHomeLock } from "./lock.js";
 import { appendMessageLog, logLine } from "./log.js";
 import { entryKey, formatMailboxEntry, formatStamp, parseMailbox } from "./markdown.js";
+import { layOutNote, type NoteFields } from "./note.js";
 import { homePaths } from "./paths.js";
 import { writeFileAtomic } from "./platform/shared.js";
 import { wakeAgent } from "./wake.js";
@@ -313,20 +314,22 @@ export async function markRead(
 }
 
 export async function replyToMessage(
-  input: { agent: string; messageId: string; body: string; from?: string; attachments?: string[] },
+  input: { agent: string; messageId: string; body?: string; fields?: NoteFields; from?: string; attachments?: string[]; wake?: boolean },
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<MessageRecord> {
   const original = await readMessage(input.agent, input.messageId, env);
-  const subject = original.subject.startsWith("Re:") ? original.subject : `Re: ${original.subject}`;
+  // A reply has its own label, so drop the one on the message it answers.
+  const topic = input.fields?.label ? original.subject.replace(/^[A-Z][A-Z ]* \| /, "") : original.subject;
+  const note = layOutNote(topic.startsWith("Re:") ? topic : `Re: ${topic}`, input.body, input.fields ?? {});
   if (original.from === "unknown") throw new Error("BotBridge does not know who wrote that message. Use send_message instead.");
   const to = original.from;
   return sendMessage(
     {
       from: input.from ?? input.agent,
       to,
-      subject,
-      body: input.body,
+      ...note,
       attachments: input.attachments,
+      wake: input.wake,
     },
     env,
   );
